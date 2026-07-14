@@ -26,12 +26,12 @@ ADMIN_PASSWORD = "321Parol"
 DEFAULT_IMAGE = "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500"
 
 # LOGOTIP SOZLAMASI
-# O'z logotipingizni "static/uploads/logo.png" sifatida saqlang!
 LOGO_PATH = "/static/uploads/logo.png"
 
 # TELEGRAM BOT SOZLAMALARI
 BOT_TOKEN = "8909306086:AAF0SmEd7CANXhZrNs2gnB5LY0Z_rDywt54"
-CHAT_ID = "5511607546"
+# Guruh ID si manfiy bo'lishi kerakligini inobatga olamiz
+CHAT_ID = "-5511607546" if not str("5511607546").startswith("-") else "5511607546"
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -68,7 +68,8 @@ def send_telegram_notification(order_data):
             "parse_mode": "HTML",
             "disable_web_page_preview": False
         }
-        requests.post(url, json=payload, timeout=10)
+        r = requests.post(url, json=payload, timeout=10)
+        print(f"Telegram status: {r.status_code}, Response: {r.text}")
     except Exception as e:
         print(f"Telegram jo'natishda xatolik: {e}")
 
@@ -91,11 +92,15 @@ def init_db():
         )
     """)
     
+    # top ustuni borligini tekshirish va bo'lmasa qo'shish
     try:
-        cursor.execute("ALTER TABLE salatlar ADD COLUMN top INTEGER DEFAULT 0")
-        conn.commit()
+        cursor.execute("SELECT top FROM salatlar LIMIT 1")
     except sqlite3.OperationalError:
-        pass
+        try:
+            cursor.execute("ALTER TABLE salatlar ADD COLUMN top INTEGER DEFAULT 0")
+            conn.commit()
+        except Exception as e:
+            print(f"Jadval o'zgartirishda xato: {e}")
 
     # Toifalar jadvali
     cursor.execute("""
@@ -191,7 +196,6 @@ def menu_page():
             "top": row['top']
         }
 
-    # f-string'dan voz kechildi! Endi bu oddiy string. Figurali qavslar muammosiz ishlaydi.
     html_menu = """
     <!DOCTYPE html>
     <html lang="uz">
@@ -770,7 +774,6 @@ def menu_page():
                     body: JSON.stringify(orderData)
                 }).then(res => res.json()).then(data => {
                     closeCheckout();
-                    // Muvaffaqiyatli oynani ochish
                     document.getElementById('success-screen').style.display = 'flex';
                 }).catch(err => {
                     console.error(err);
@@ -1044,7 +1047,6 @@ def admin_page():
     
     conn.close()
 
-    # Bu yer ham oddiy string. f-string xatosi 100% bartaraf etildi!
     admin_html = """
     <!DOCTYPE html>
     <html>
